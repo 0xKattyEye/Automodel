@@ -252,6 +252,21 @@ class TestModuleMatcherMatch:
         assert wildcard_match("*.up_proj", "model.layers.0.mlp.gate_up_proj") is False
         assert wildcard_match("*.v_proj", "model.layers.0.self_attn.qkv_proj") is False
 
+    def test_literal_dots_and_regex_metacharacters_are_escaped(self):
+        # Literal dots in module paths must not act as regex wildcards matching arbitrary characters.
+        assert wildcard_match("layers.0.fc1", "layers.0.fc1") is True
+        assert wildcard_match("layers.0.fc1", "layersX0Yfc1") is False
+        assert wildcard_match("*.layers.0.fc1", "decoder.layers.0.fc1") is True
+        assert wildcard_match("*.layers.0.fc1", "decoderXlayersY0Zfc1") is False
+        assert wildcard_match("model.layers+1.q_proj", "model.layers+1.q_proj") is True
+        assert wildcard_match("model.layers+1.q_proj", "model.layersss1.q_proj") is False
+        assert wildcard_match("layers[0].q_proj", "layers[0].q_proj") is True
+        assert wildcard_match("layers[0].q_proj", "layers0.q_proj") is False
+
+        matcher = ModuleMatcher(exclude_modules=["model.layers.0.q_proj"])
+        assert matcher.match(nn.Linear(8, 8), name="model_layers_0_q_proj") is True
+        assert matcher.match(nn.Linear(8, 8), name="model.layers.0.q_proj") is False
+
     def test_target_modules_plain_name_matches_nested_module(self):
         # Documented usage (and the HF PEFT convention): plain leaf names such as "q_proj".
         matcher = ModuleMatcher(target_modules=["q_proj", "v_proj"])

@@ -45,7 +45,7 @@ def _compile_wildcard_pattern(pattern: str) -> re.Pattern[str]:
     regex = prefix
     for i, part in enumerate(parts):
         if i % 2 == 0:
-            regex += part
+            regex += re.escape(part)
         elif part == ".*" and (
             parts[i - 1].startswith(".") or (i == 1 and parts[0]) or re.search(r"\.\d+$", parts[i - 1])
         ):
